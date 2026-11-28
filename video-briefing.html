@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AI Video Briefing</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: single-column wizard, full-bleed dark header */
+:root {
+  --bg: #0a0e1a;
+  --bg-card: #161d2e;
+  --bg-input: #0d1526;
+  --bg-hover: #1e2740;
+  --border: #1e293b;
+  --border-hi: #334155;
+  --text: #f1f5f9;
+  --dim: #94a3b8;
+  --muted: #64748b;
+  --blue: #3b82f6;
+  --cyan: #06b6d4;
+  --green: #10b981;
+  --purple: #8b5cf6;
+  --red: #ef4444;
+  --orange: #f59e0b;
+  color-scheme: dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.6;
+  min-height:100vh;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0;
+}
+body::before{
+  content:"";position:fixed;inset:0 0 auto;
+  height:env(safe-area-inset-top,0px);z-index:110;background:#0d122a;
+}
+
+/* HEADER */
+.hdr{
+  background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 60%,#0f172a 100%);
+  border-bottom:1px solid var(--border-hi);
+  padding:14px 0;
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:100;
+  box-shadow:0 4px 24px rgba(0,0,0,0.5);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-left:max(-16px,calc(-1 * env(safe-area-inset-left,0px)));
+  margin-right:max(-16px,calc(-1 * env(safe-area-inset-right,0px)));
+  padding-left:max(20px,env(safe-area-inset-left,0px));
+  padding-right:max(20px,env(safe-area-inset-right,0px));
+}
+.hdr-logo{
+  font-size:17px;font-weight:800;letter-spacing:-0.5px;
+  background:linear-gradient(90deg,#60a5fa,#a78bfa,#34d399);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hdr-sub{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:2px;}
+.back-link{
+  font-size:12px;color:var(--cyan);text-decoration:none;
+  display:flex;align-items:center;gap:5px;
+  padding:5px 12px;background:rgba(6,182,212,0.1);
+  border:1px solid rgba(6,182,212,0.3);border-radius:20px;transition:background 0.2s;
+  white-space:nowrap;
+}
+.back-link:hover{background:rgba(6,182,212,0.18);}
+
+/* MAIN */
+.main{max-width:760px;margin:0 auto;padding:20px 0 60px;}
+
+/* INTRO */
+.intro{
+  background:linear-gradient(135deg,rgba(59,130,246,0.08),rgba(139,92,246,0.08));
+  border:1px solid rgba(59,130,246,0.2);border-radius:14px;
+  padding:16px 20px;margin-bottom:20px;
+  display:flex;gap:14px;align-items:flex-start;
+}
+.intro-icon{font-size:28px;flex-shrink:0;margin-top:2px;}
+.intro-title{font-size:15px;font-weight:700;margin-bottom:4px;}
+.intro-desc{font-size:12px;color:var(--dim);line-height:1.6;}
+
+/* STEP CARDS */
+.step-card{
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:14px;overflow:hidden;margin-bottom:14px;
+  transition:border-color 0.2s;
+}
+.step-card.active{border-color:var(--border-hi);}
+.step-hdr{
+  padding:12px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;
+}
+.step-num{
+  width:28px;height:28px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;color:#fff;
+}
+.step-num.done{background:linear-gradient(135deg,var(--green),#34d399);}
+.step-title{font-size:13px;font-weight:700;letter-spacing:0.4px;}
+.step-pill{
+  margin-left:auto;font-size:9px;font-weight:700;letter-spacing:0.8px;
+  padding:2px 8px;border-radius:20px;text-transform:uppercase;
+}
+.pill-muted{background:rgba(255,255,255,0.05);color:var(--muted);border:1px solid var(--border-hi);}
+.pill-green{background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.35);}
+.pill-blue{background:rgba(59,130,246,0.15);color:#60a5fa;border:1px solid rgba(59,130,246,0.3);}
+.pill-orange{background:rgba(245,158,11,0.15);color:#fbbf24;border:1px solid rgba(245,158,11,0.35);}
+.step-body{padding:18px;}
+
+/* FORM */
+.lbl{display:block;font-size:11px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:var(--dim);margin-bottom:6px;}
+.inp{
+  width:100%;background:var(--bg-input);border:1px solid var(--border-hi);
+  border-radius:8px;padding:10px 14px;color:var(--text);
+  font-family:'JetBrains Mono',monospace;font-size:13px;
+  transition:border-color 0.2s,box-shadow 0.2s;outline:none;
+}
+.inp:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,0.15);}
+.inp::placeholder{color:var(--muted);}
+.inp-row{display:flex;gap:8px;align-items:flex-end;}
+.inp-row .inp{flex:1;}
+select.inp{
+  cursor:pointer;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;
+}
+textarea.inp{resize:vertical;min-height:180px;line-height:1.65;font-size:12px;}
+
+/* BUTTONS */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:9px 18px;border-radius:8px;font-size:12px;font-weight:700;
+  letter-spacing:0.4px;cursor:pointer;border:none;
+  transition:opacity 0.2s,transform 0.1s;text-decoration:none;font-family:inherit;
+}
+.btn:hover:not(:disabled){opacity:0.85;}
+.btn:active:not(:disabled){transform:scale(0.97);}
+.btn:disabled{opacity:0.4;cursor:not-allowed;}
+.btn-primary{background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;}
+.btn-green{background:linear-gradient(135deg,var(--green),#34d399);color:#022c22;}
+.btn-ghost{background:rgba(255,255,255,0.06);border:1px solid var(--border-hi);color:var(--dim);}
+.btn-generate{
+  width:100%;padding:14px 20px;font-size:15px;letter-spacing:1px;
+  text-transform:uppercase;border-radius:10px;justify-content:center;
+  background:linear-gradient(135deg,#3b82f6 0%,#8b5cf6 50%,#06b6d4 100%);
+  color:#fff;box-shadow:0 4px 20px rgba(59,130,246,0.3);transition:all 0.2s;
+}
+.btn-generate:hover:not(:disabled){box-shadow:0 6px 28px rgba(59,130,246,0.45);transform:translateY(-1px);}
+
+/* UPLOAD */
+.upload-area{
+  border:2px dashed var(--border-hi);border-radius:12px;padding:32px 20px;
+  text-align:center;cursor:pointer;transition:border-color 0.2s,background 0.2s;
+  position:relative;
+}
+.upload-area:hover,.upload-area.drag-over{border-color:var(--blue);background:rgba(59,130,246,0.04);}
+.upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.upload-icon{font-size:38px;margin-bottom:10px;}
+.upload-label{font-size:13px;font-weight:600;margin-bottom:4px;}
+.upload-hint{font-size:11px;color:var(--muted);}
+
+/* FACE PREVIEW */
+.face-preview{
+  display:flex;gap:16px;align-items:center;padding:14px;
+  background:rgba(255,255,255,0.03);border:1px solid var(--border-hi);border-radius:10px;
+}
+.face-img-wrap{
+  width:76px;height:76px;border-radius:50%;overflow:hidden;flex-shrink:0;
+  border:2px solid var(--blue);box-shadow:0 0 0 4px rgba(59,130,246,0.15);
+}
+.face-img-wrap img{width:100%;height:100%;object-fit:cover;}
+.face-name{font-size:13px;font-weight:600;margin-bottom:2px;}
+.face-meta{font-size:11px;color:var(--muted);}
+
+/* WEBCAM */
+#webcam-section{display:none;margin-top:12px;}
+#webcam{width:100%;border-radius:10px;background:#000;display:block;max-height:300px;object-fit:cover;}
+.webcam-controls{display:flex;gap:8px;margin-top:8px;}
+#webcam-canvas{display:none;}
+
+/* TIPS */
+.tip-list{padding-left:0;list-style:none;display:flex;flex-direction:column;gap:4px;margin-top:10px;}
+.tip-list li{font-size:11px;color:var(--muted);display:flex;gap:6px;}
+.tip-list li::before{content:"→";color:var(--cyan);flex-shrink:0;}
+
+/* SCRIPT */
+.script-meta{display:flex;justify-content:space-between;margin-top:6px;font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.voice-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+@media(max-width:540px){.voice-row{grid-template-columns:1fr;}}
+
+/* REQUIREMENTS */
+.req-list{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+.req-item{
+  display:flex;align-items:center;gap:6px;padding:5px 12px;
+  border-radius:20px;font-size:11px;font-weight:600;border:1px solid;
+}
+.req-item.ok{border-color:rgba(16,185,129,0.4);background:rgba(16,185,129,0.1);color:#34d399;}
+.req-item.pending{border-color:var(--border-hi);background:rgba(255,255,255,0.03);color:var(--muted);}
+.req-dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+/* STATUS */
+#status-section{display:none;margin-bottom:14px;}
+#status-section.show{display:block;}
+.status-card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:20px 18px;}
+.status-title{
+  font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  color:var(--cyan);margin-bottom:16px;display:flex;align-items:center;gap:8px;
+}
+.spinner{
+  width:14px;height:14px;border:2px solid rgba(6,182,212,0.3);
+  border-top-color:var(--cyan);border-radius:50%;animation:spin 0.8s linear infinite;display:inline-block;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.p-steps{display:flex;flex-direction:column;gap:6px;}
+.p-step{
+  display:flex;align-items:center;gap:10px;padding:8px 12px;
+  border-radius:8px;font-size:12px;color:var(--dim);background:rgba(255,255,255,0.02);
+  transition:background 0.3s,color 0.3s;
+}
+.p-step.active{background:rgba(6,182,212,0.08);color:var(--cyan);}
+.p-step.done{background:rgba(16,185,129,0.08);color:var(--green);}
+.p-step.error{background:rgba(239,68,68,0.08);color:var(--red);}
+.p-step .icon{font-size:16px;width:20px;text-align:center;flex-shrink:0;}
+.prog-bar{height:4px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;margin-top:14px;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:4px;transition:width 0.5s ease;width:0%;}
+
+/* RESULT */
+#result-section{display:none;margin-bottom:14px;}
+#result-section.show{display:block;}
+.result-card{background:var(--bg-card);border:1px solid rgba(16,185,129,0.3);border-radius:14px;overflow:hidden;}
+.result-hdr{
+  padding:12px 18px;background:rgba(16,185,129,0.08);
+  border-bottom:1px solid rgba(16,185,129,0.2);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.result-title{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--green);}
+.result-body{padding:18px;}
+#result-video{width:100%;border-radius:10px;background:#000;display:block;max-height:420px;}
+.result-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+.result-meta{font-size:11px;color:var(--muted);margin-top:10px;font-family:'JetBrains Mono',monospace;}
+
+/* NOTICE */
+.notice{
+  background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.22);
+  border-radius:8px;padding:10px 14px;font-size:12px;color:var(--dim);
+  margin-top:12px;line-height:1.65;
+}
+.notice strong{color:var(--orange);}
+.notice a{color:var(--cyan);text-decoration:none;}
+
+/* FOOTER */
+.page-footer{
+  margin-top:40px;padding:14px 20px;border-top:1px solid var(--border);
+  text-align:center;font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;
+}
+.page-footer a{color:var(--blue);text-decoration:none;}
+
+/* UTILS */
+.mt8{margin-top:8px;}.mt12{margin-top:12px;}.mt4{margin-top:4px;}
+.flex{display:flex;align-items:center;gap:8px;}
+.text-sm{font-size:11px;color:var(--muted);}
+.text-center{text-align:center;}
+.divider{height:1px;background:var(--border);margin:14px 0;}
+[hidden]{display:none!important;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div>
+    <div class="hdr-logo">🎬 AI Video Briefing</div>
+    <div class="hdr-sub">D-ID powered · talking-head market presenter</div>
+  </div>
+  <a href="./index.html" class="back-link">← Dashboard</a>
+</header>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- INTRO -->
+  <div class="intro">
+    <div class="intro-icon">🎙️</div>
+    <div>
+      <div class="intro-title">Generate a video of you delivering the daily market briefing</div>
+      <div class="intro-desc">
+        Upload your face photo, write (or auto-generate) the market script, and produce a talking-head video — your face, your voice, your briefing.
+        Powered by <strong>D-ID's AI</strong>. Free tier: 10 credits/month ≈ 10 short videos.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STEP 1: API KEY ── -->
+  <div class="step-card" id="card1">
+    <div class="step-hdr">
+      <div class="step-num" id="num1">1</div>
+      <div class="step-title">D-ID API Setup</div>
+      <span class="step-pill pill-muted" id="pill1">Not configured</span>
+    </div>
+    <div class="step-body">
+      <label class="lbl" for="api-key">API Key</label>
+      <div class="inp-row">
+        <input type="password" class="inp" id="api-key" placeholder="Paste your D-ID API key…" autocomplete="off" spellcheck="false">
+        <button class="btn btn-primary" onclick="saveKey()">Save</button>
+      </div>
+      <div class="notice">
+        <strong>Get a free key:</strong> Sign up at <a href="https://studio.d-id.com" target="_blank">studio.d-id.com</a> →
+        Account → API Keys. Your key is stored only in your browser — never sent anywhere except D-ID's servers.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STEP 2: FACE PHOTO ── -->
+  <div class="step-card" id="card2">
+    <div class="step-hdr">
+      <div class="step-num" id="num2">2</div>
+      <div class="step-title">Your Face Photo</div>
+      <span class="step-pill pill-muted" id="pill2">Not uploaded</span>
+    </div>
+    <div class="step-body">
+
+      <!-- Upload area -->
+      <div class="upload-area" id="upload-area">
+        <input type="file" id="face-file" accept="image/*" onchange="onFileChange(this.files[0])">
+        <div class="upload-icon">📷</div>
+        <div class="upload-label">Click to upload your photo</div>
+        <div class="upload-hint">JPG · PNG · WEBP — face front-facing, well-lit, max 10 MB</div>
+      </div>
+
+      <!-- Preview (hidden until uploaded) -->
+      <div class="face-preview mt12" id="face-preview" hidden>
+        <div class="face-img-wrap">
+          <img id="face-img" src="" alt="Your face">
+        </div>
+        <div style="flex:1;">
+          <div class="face-name" id="face-fname">photo.jpg</div>
+          <div class="face-meta" id="face-fmeta">Ready</div>
+        </div>
+        <button class="btn btn-ghost" onclick="clearFace()">Change</button>
+      </div>
+
+      <!-- Webcam toggle -->
+      <div class="mt12">
+        <button class="btn btn-ghost" id="webcam-btn" onclick="toggleWebcam()">📹 Use Webcam Instead</button>
+      </div>
+      <div id="webcam-section">
+        <video id="webcam" autoplay muted playsinline></video>
+        <div class="webcam-controls">
+          <button class="btn btn-primary" onclick="captureWebcam()">📸 Capture</button>
+          <button class="btn btn-ghost" onclick="stopWebcam()">✕ Cancel</button>
+        </div>
+        <canvas id="webcam-canvas"></canvas>
+      </div>
+
+      <ul class="tip-list">
+        <li>Face the camera directly with a neutral expression</li>
+        <li>Ensure even front lighting — avoid harsh shadows or backlighting</li>
+        <li>Simple, plain background works best</li>
+        <li>Higher resolution gives sharper output video</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ── STEP 3: SCRIPT & VOICE ── -->
+  <div class="step-card" id="card3">
+    <div class="step-hdr">
+      <div class="step-num" id="num3">3</div>
+      <div class="step-title">Briefing Script &amp; Voice</div>
+      <span class="step-pill pill-green" id="pill3">Template ready</span>
+    </div>
+    <div class="step-body">
+      <div class="flex" style="margin-bottom:8px;">
+        <label class="lbl" for="script-ta" style="margin-bottom:0;">Market Script</label>
+        <button class="btn btn-ghost" style="margin-left:auto;font-size:11px;padding:4px 10px;" onclick="resetScript()">↺ Reset</button>
+      </div>
+      <textarea class="inp" id="script-ta" rows="10" oninput="updateScriptMeta()"></textarea>
+      <div class="script-meta">
+        <span id="wc">0 words</span>
+        <span id="dur">~0s</span>
+      </div>
+
+      <div class="voice-row">
+        <div>
+          <label class="lbl mt12" for="voice-sel">AI Voice</label>
+          <select class="inp" id="voice-sel" onchange="saveVoice()">
+            <option value="en-US-GuyNeural">🇺🇸 US Male (Guy)</option>
+            <option value="en-US-JennyNeural">🇺🇸 US Female (Jenny)</option>
+            <option value="en-GB-RyanNeural">🇬🇧 UK Male (Ryan)</option>
+            <option value="en-GB-SoniaNeural">🇬🇧 UK Female (Sonia)</option>
+            <option value="en-IN-PrabhatNeural">🇮🇳 Indian Male (Prabhat)</option>
+            <option value="en-IN-NeerjaNeural">🇮🇳 Indian Female (Neerja)</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl mt12" for="style-sel">Speaking Style</label>
+          <select class="inp" id="style-sel">
+            <option value="newscast">Newscast</option>
+            <option value="newscast-formal">Newscast Formal</option>
+            <option value="general">Conversational</option>
+            <option value="customerservice">Professional</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STEP 4: GENERATE ── -->
+  <div class="step-card active" id="card4">
+    <div class="step-hdr">
+      <div class="step-num">4</div>
+      <div class="step-title">Generate Video</div>
+      <span class="step-pill pill-blue">D-ID API</span>
+    </div>
+    <div class="step-body">
+      <div class="req-list">
+        <div class="req-item pending" id="req-api"><div class="req-dot"></div><span>API Key</span></div>
+        <div class="req-item pending" id="req-face"><div class="req-dot"></div><span>Face Photo</span></div>
+        <div class="req-item ok" id="req-script"><div class="req-dot"></div><span>Script Ready</span></div>
+      </div>
+      <button class="btn btn-generate" id="gen-btn" onclick="generate()" disabled>
+        🎬 Generate Briefing Video
+      </button>
+      <div class="text-sm text-center mt8">
+        Generation takes 60–120 seconds · Uses ~1 D-ID credit per video
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STATUS ── -->
+  <div id="status-section">
+    <div class="status-card">
+      <div class="status-title">
+        <div class="spinner" id="spin"></div>
+        Generating Your Video
+      </div>
+      <div class="p-steps">
+        <div class="p-step" id="ps1"><span class="icon">📤</span><span id="ps1-txt">Preparing face image…</span></div>
+        <div class="p-step" id="ps2"><span class="icon">🧠</span><span id="ps2-txt">Sending to D-ID API…</span></div>
+        <div class="p-step" id="ps3"><span class="icon">⚙️</span><span id="ps3-txt">AI rendering video…</span></div>
+        <div class="p-step" id="ps4"><span class="icon">✅</span><span id="ps4-txt">Complete</span></div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="prog"></div></div>
+    </div>
+  </div>
+
+  <!-- ── RESULT ── -->
+  <div id="result-section">
+    <div class="result-card">
+      <div class="result-hdr">
+        <div class="result-title">✅ Video Ready</div>
+        <span class="step-pill pill-green">Done</span>
+      </div>
+      <div class="result-body">
+        <video id="result-vid" controls></video>
+        <div class="result-actions">
+          <a href="#" id="dl-btn" class="btn btn-green" target="_blank">⬇ Open / Download</a>
+          <button class="btn btn-primary" onclick="copyUrl()">🔗 Copy Link</button>
+          <button class="btn btn-ghost" onclick="resetResult()">↺ Generate Again</button>
+        </div>
+        <div class="result-meta" id="result-meta"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<footer class="page-footer">
+  Part of <a href="./index.html">Tejas's Market Intelligence Dashboard</a> &nbsp;|&nbsp;
+  Video generation powered by <strong>D-ID API</strong> &nbsp;|&nbsp;
+  For personal use only — not investment advice
+</footer>
+
+<script>
+// ── STATE ──────────────────────────────────────────
+let apiKey = '';
+let faceDataUrl = '';
+let faceFile = null;
+let resultUrl = '';
+let webcamStream = null;
+
+// ── INIT ───────────────────────────────────────────
+function init() {
+  try {
+    const k = localStorage.getItem('vid_key');
+    if (k) { apiKey = k; setKeyUI(true); }
+    const v = localStorage.getItem('vid_voice');
+    if (v) document.getElementById('voice-sel').value = v;
+  } catch(e) {}
+  resetScript();
+  updateReqs();
+}
+
+// ── API KEY ────────────────────────────────────────
+function saveKey() {
+  const el = document.getElementById('api-key');
+  const val = el.value.trim();
+  if (!val || val.includes('•')) {
+    if (apiKey) return; // already saved, field is masked
+    alert('Please paste your D-ID API key.');
+    return;
+  }
+  apiKey = val;
+  try { localStorage.setItem('vid_key', val); } catch(e) {}
+  el.value = '•'.repeat(24);
+  setKeyUI(true);
+  updateReqs();
+}
+
+function setKeyUI(ok) {
+  document.getElementById('num1').classList.toggle('done', ok);
+  document.getElementById('pill1').textContent = ok ? 'Configured ✓' : 'Not configured';
+  document.getElementById('pill1').className = 'step-pill ' + (ok ? 'pill-green' : 'pill-muted');
+}
+
+// ── FACE UPLOAD ────────────────────────────────────
+function onFileChange(file) {
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) { alert('Max 10 MB.'); return; }
+  faceFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    faceDataUrl = e.target.result;
+    document.getElementById('face-img').src = faceDataUrl;
+    document.getElementById('face-fname').textContent = file.name;
+    document.getElementById('face-fmeta').textContent =
+      (file.size / 1024).toFixed(0) + ' KB · ' + file.type;
+    document.getElementById('face-preview').hidden = false;
+    document.getElementById('upload-area').hidden = true;
+    document.getElementById('num2').classList.add('done');
+    document.getElementById('pill2').textContent = 'Photo ready ✓';
+    document.getElementById('pill2').className = 'step-pill pill-green';
+    updateReqs();
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearFace() {
+  faceFile = null; faceDataUrl = '';
+  document.getElementById('face-preview').hidden = true;
+  document.getElementById('upload-area').hidden = false;
+  document.getElementById('face-file').value = '';
+  document.getElementById('num2').classList.remove('done');
+  document.getElementById('pill2').textContent = 'Not uploaded';
+  document.getElementById('pill2').className = 'step-pill pill-muted';
+  updateReqs();
+}
+
+// ── WEBCAM ─────────────────────────────────────────
+function toggleWebcam() {
+  const s = document.getElementById('webcam-section');
+  if (s.style.display === 'block') { stopWebcam(); }
+  else { s.style.display = 'block'; document.getElementById('webcam-btn').textContent = '✕ Cancel Webcam'; startWebcam(); }
+}
+
+async function startWebcam() {
+  try {
+    webcamStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+    document.getElementById('webcam').srcObject = webcamStream;
+  } catch(e) {
+    alert('Camera error: ' + e.message + '\n\nUse the file upload instead.');
+    stopWebcam();
+  }
+}
+
+function captureWebcam() {
+  const v = document.getElementById('webcam');
+  const c = document.getElementById('webcam-canvas');
+  c.width = v.videoWidth || 640;
+  c.height = v.videoHeight || 480;
+  c.getContext('2d').drawImage(v, 0, 0);
+  c.toBlob(blob => {
+    onFileChange(new File([blob], 'webcam.jpg', { type: 'image/jpeg' }));
+    stopWebcam();
+  }, 'image/jpeg', 0.92);
+}
+
+function stopWebcam() {
+  if (webcamStream) { webcamStream.getTracks().forEach(t => t.stop()); webcamStream = null; }
+  document.getElementById('webcam-section').style.display = 'none';
+  document.getElementById('webcam-btn').textContent = '📹 Use Webcam Instead';
+}
+
+// ── SCRIPT ─────────────────────────────────────────
+function resetScript() {
+  const d = new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  document.getElementById('script-ta').value =
+`Good morning! This is Tejas Jadhav with your daily pre-market briefing.
+
+Today is ${d}.
+
+Here's what the markets are signaling ahead of the opening bell at 9:15 AM IST.
+
+GIFT Nifty is currently indicating a [gap-up / gap-down] open of approximately [X] points from yesterday's Nifty 50 close of [LEVEL].
+
+[Insert your overnight global cues here: US futures direction, Brent crude level, USD-INR rate, India VIX.]
+
+For my portfolio today, the focus areas are:
+[Add your holdings update and key action points.]
+
+My overall stance for today: [CAUTIOUS / POSITIVE / NEUTRAL]. [Add your one-line market view.]
+
+That's your pre-market briefing. Trade with discipline, follow your plan, and manage your risk. Good luck today!`;
+  updateScriptMeta();
+}
+
+function updateScriptMeta() {
+  const txt = document.getElementById('script-ta').value.trim();
+  const words = txt ? txt.split(/\s+/).length : 0;
+  const secs = Math.round(words / 2.5);
+  const m = Math.floor(secs / 60), s = secs % 60;
+  document.getElementById('wc').textContent = words + ' words';
+  document.getElementById('dur').textContent = m > 0 ? `~${m}m ${s}s` : `~${s}s`;
+}
+
+function saveVoice() {
+  try { localStorage.setItem('vid_voice', document.getElementById('voice-sel').value); } catch(e) {}
+}
+
+// ── REQUIREMENTS ───────────────────────────────────
+function updateReqs() {
+  document.getElementById('req-api').className = 'req-item ' + (apiKey ? 'ok' : 'pending');
+  document.getElementById('req-face').className = 'req-item ' + (faceDataUrl ? 'ok' : 'pending');
+  document.getElementById('gen-btn').disabled = !(apiKey && faceDataUrl);
+}
+
+// ── PROGRESS ───────────────────────────────────────
+function ps(id, state, txt) {
+  const el = document.getElementById(id);
+  el.className = 'p-step' + (state ? ' ' + state : '');
+  if (txt) document.getElementById(id + '-txt').textContent = txt;
+}
+function prog(pct) { document.getElementById('prog').style.width = pct + '%'; }
+
+// ── RESIZE IMAGE ───────────────────────────────────
+function resizeImage(file, maxPx = 1024) {
+  return new Promise(resolve => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = img.width, h = img.height;
+      if (w > maxPx || h > maxPx) {
+        if (w > h) { h = Math.round(h * maxPx / w); w = maxPx; }
+        else { w = Math.round(w * maxPx / h); h = maxPx; }
+      }
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      resolve(c.toDataURL('image/jpeg', 0.88));
+    };
+    img.src = url;
+  });
+}
+
+// ── MAIN: GENERATE ─────────────────────────────────
+async function generate() {
+  if (!apiKey || !faceDataUrl) { updateReqs(); return; }
+  const script = document.getElementById('script-ta').value.trim();
+  if (script.length < 20) { alert('Please add your briefing script first.'); return; }
+
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Generating…';
+
+  document.getElementById('status-section').classList.add('show');
+  document.getElementById('result-section').classList.remove('show');
+  ['ps1','ps2','ps3','ps4'].forEach(id => ps(id, ''));
+  prog(0);
+  document.getElementById('spin').style.display = '';
+
+  try {
+    // Step 1 — prepare image
+    ps('ps1', 'active', 'Resizing face image…');
+    prog(10);
+    const imgData = faceFile ? await resizeImage(faceFile) : faceDataUrl;
+    ps('ps1', 'done', 'Face image ready');
+    prog(25);
+
+    // Step 2 — create talk
+    ps('ps2', 'active', 'Sending to D-ID API…');
+    prog(35);
+    const talkId = await createTalk(imgData, script);
+    ps('ps2', 'done', 'Talk created: ' + talkId.slice(0, 8) + '…');
+    prog(50);
+
+    // Step 3 — poll
+    ps('ps3', 'active', 'AI rendering video…');
+    const videoUrl = await pollTalk(talkId);
+    ps('ps3', 'done', 'Render complete');
+    ps('ps4', 'active', 'Fetching video…');
+    prog(95);
+
+    await new Promise(r => setTimeout(r, 400));
+    ps('ps4', 'done', 'Video ready!');
+    prog(100);
+    document.getElementById('spin').style.display = 'none';
+
+    resultUrl = videoUrl;
+    showResult(videoUrl);
+
+  } catch(err) {
+    ps('ps4', 'error', 'Error: ' + (err.message || 'Unknown'));
+    prog(0);
+    document.getElementById('spin').style.display = 'none';
+    console.error(err);
+
+    const msg = err.message || '';
+    let hint = '';
+    if (msg.includes('401') || msg.includes('403')) hint = '\n\nCheck your API key — it may be invalid or expired.';
+    else if (msg.includes('402')) hint = '\n\nFree tier credits exhausted. Top up at studio.d-id.com.';
+    else if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) hint = '\n\nNetwork error — D-ID\'s API may block browser requests in some environments. Try running from GitHub Pages instead of a local file.';
+
+    alert('Generation failed: ' + msg + hint);
+
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🎬 Generate Briefing Video';
+    updateReqs();
+  }
+}
+
+async function createTalk(imgData, script) {
+  const voice = document.getElementById('voice-sel').value;
+  const style = document.getElementById('style-sel').value;
+
+  const provider = { type: 'microsoft', voice_id: voice };
+  // style only on certain voices
+  if (style && style !== 'general') {
+    const styled = ['en-US-GuyNeural','en-US-JennyNeural','en-US-AriaNeural'];
+    if (styled.includes(voice)) provider.voice_config = { style };
+  }
+
+  const body = {
+    source_url: imgData,
+    script: { type: 'text', input: script, provider },
+    config: { fluent: true, pad_audio: 0.5 }
+  };
+
+  const res = await fetch('https://api.d-id.com/talks', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Basic ' + btoa(apiKey),
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error('HTTP ' + res.status + (txt ? ': ' + txt.slice(0, 200) : ''));
+  }
+
+  const data = await res.json();
+  if (!data.id) throw new Error('No talk ID in response');
+  return data.id;
+}
+
+async function pollTalk(talkId) {
+  const authHdr = 'Basic ' + btoa(apiKey);
+  const MAX = 70; // ~3.5 min
+
+  for (let i = 0; i < MAX; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    prog(50 + Math.min(40, i * 0.8));
+
+    const res = await fetch('https://api.d-id.com/talks/' + talkId, {
+      headers: { 'Authorization': authHdr, 'Accept': 'application/json' }
+    });
+
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      throw new Error('Poll HTTP ' + res.status + (txt ? ': ' + txt.slice(0,100) : ''));
+    }
+
+    const data = await res.json();
+    if (data.status === 'done' && data.result_url) return data.result_url;
+    if (data.status === 'error') throw new Error(data.error?.description || 'D-ID error status');
+
+    if (data.status) {
+      ps('ps3', 'active', 'AI rendering… (' + data.status + ')');
+    }
+  }
+  throw new Error('Timeout: generation exceeded 3.5 minutes');
+}
+
+function showResult(url) {
+  const sec = document.getElementById('result-section');
+  sec.classList.add('show');
+  document.getElementById('result-vid').src = url;
+  document.getElementById('dl-btn').href = url;
+  const voice = document.getElementById('voice-sel');
+  document.getElementById('result-meta').textContent =
+    'Generated: ' + new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST' +
+    ' · Voice: ' + voice.options[voice.selectedIndex].text;
+  sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function copyUrl() {
+  if (!resultUrl) return;
+  navigator.clipboard.writeText(resultUrl)
+    .then(() => { alert('Video link copied!'); })
+    .catch(() => { prompt('Copy this link:', resultUrl); });
+}
+
+function resetResult() {
+  document.getElementById('result-section').classList.remove('show');
+}
+
+// ── DRAG & DROP ────────────────────────────────────
+const ua = document.getElementById('upload-area');
+ua.addEventListener('dragover', e => { e.preventDefault(); ua.classList.add('drag-over'); });
+ua.addEventListener('dragleave', () => ua.classList.remove('drag-over'));
+ua.addEventListener('drop', e => {
+  e.preventDefault(); ua.classList.remove('drag-over');
+  const f = e.dataTransfer?.files?.[0];
+  if (f && f.type.startsWith('image/')) onFileChange(f);
+});
+
+// ── BOOTSTRAP ─────────────────────────────────────
+init();
+</script>
+</body>
+</html>
